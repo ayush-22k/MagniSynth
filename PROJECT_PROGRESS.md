@@ -5,7 +5,7 @@
 | Phase | Milestone | Status | Key Deliverables |
 | :--- | :--- | :--- | :--- |
 | **Phase 1** | Project Scaffolding, Environments & Documentation | `[x] Completed` | Repo structure, `backend/venv`, `frontend/` Vite+React+Tailwind, `README.md`, `PROJECT_PROGRESS.md` |
-| **Phase 2** | Electromagnetic Physics Engine & Parametric Dataset Pipeline | `[ ] Pending` | Analytical AMC solver, ±180° phase-wrap filter, multi-substrate dataset, CSV validator |
+| **Phase 2** | Electromagnetic Physics Engine & Parametric Dataset Pipeline | `[x] Completed` | Analytical AMC solver, ±180° phase-wrap filter, multi-substrate dataset, CSV validator |
 | **Phase 3** | ML Model Training, Benchmarking & Inverse Synthesis | `[ ] Pending` | 5 forward regressors, inverse MLP + physics refinement, saved models & metrics |
 | **Phase 4** | FastAPI Backend, Validation & Automated Testing | `[ ] Pending` | Pydantic schemas, REST endpoints, CORS, `pytest` suite |
 | **Phase 5** | React + Tailwind CSS Scientific Engineering Dashboard | `[ ] Pending` | 4-tab dark-themed dashboard, Recharts plots, 2D SVG unit-cell visualizer |
@@ -56,3 +56,40 @@
 
 ### Next-Phase Handoff
 Ready for **Phase 2: Electromagnetic Physics Engine & Parametric Dataset Pipeline**.
+
+---
+
+## Phase 2 Execution Log
+
+- **Date:** 2026-12-11
+- **Summary:** Implemented the analytical Transmission-Line / Parallel-LC Surface Impedance AMC solver with `±180°` phase-wrap filtering (`backend/app/physics/amc_solver.py`), built the multi-substrate parametric dataset generator and external HFSS/CST/openEMS CSV validator (`backend/app/ml/dataset.py`), and generated the default 400-sample dataset (`backend/data/amc_default_dataset.csv`).
+
+### Files Created
+- `backend/app/physics/amc_solver.py`
+- `backend/app/ml/dataset.py`
+- `backend/data/amc_default_dataset.csv`
+
+### Observed Default Dataset Statistics (`python -m app.ml.dataset`)
+- **Total rows:** `400`
+- **Total NaNs:** `0`
+- **`f0_GHz` range:** `2.1066 - 7.3922 GHz`
+- **`BW_GHz` range:** `0.2876 - 2.6796 GHz`
+- **Counts per substrate (`eps_r`):**
+  - `2.2` (RT/duroid 5880): `91`
+  - `3.55` (Rogers RO4003C): `109`
+  - `4.4` (FR-4): `89`
+  - `6.15` (Rogers RO3006): `111`
+
+### Verification Results
+1. **Default Dataset Generation (`python -m app.ml.dataset`):**
+   - Exited with code `0`; saved `400` clean rows with `0` NaNs to `backend/data/amc_default_dataset.csv`.
+2. **Physical Sanity Check (`G=1.0 mm, h=1.6 mm, eps_r=4.4`):**
+   - Output: `SANITY OK: L=10.0mm -> f0=6.0217 GHz, L=20.0mm -> f0=3.8501 GHz` (increasing patch length increases capacitive loading and lowers resonance frequency).
+3. **Phase-Wrap Filter Check:**
+   - Output: `PHASE_WRAP_FILTER OK: artificial +-180 jumps produced no false 0-deg crossing`
+4. **CSV Validator Check:**
+   - Passed on `backend/data/amc_default_dataset.csv` (`400` rows).
+   - Output on missing `f0_GHz`: `VALIDATOR_ERROR_OK: Missing required CSV columns: f0_GHz. Expected at minimum: L_mm, G_mm, h_mm, f0_GHz, BW_GHz.`
+
+### Next-Phase Handoff
+Ready for **Phase 3: ML Model Training, Benchmarking & Inverse Synthesis**.

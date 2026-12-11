@@ -27,9 +27,20 @@ Designing an Artificial Magnetic Conductor (AMC) unit cell—a periodic metallic
 
 ---
 
+## Electromagnetic Physics Engine & Dataset
+
+Implemented in [`backend/app/physics/amc_solver.py`](backend/app/physics/amc_solver.py) and [`backend/app/ml/dataset.py`](backend/app/ml/dataset.py):
+
+- **Analytical Surface-Impedance Solver:** Models a periodic square-patch AMC unit cell over a grounded dielectric slab using the Sievenpiper / Luukkonen capacitive grid impedance ($Z_g$) in parallel with the lossy grounded substrate transmission-line impedance ($Z_d$) to compute normal-incidence reflection phase $\angle\Gamma(f)$ across `1.0–10.0 GHz`.
+- **$\pm 180^\circ$ Phase-Wrap Filter:** `extract_amc_metrics` guards every crossing (`0°`, `+90°`, `-90°`) with $|\Delta\phi| < 90^\circ$ so phase-wrap jumps between $+180^\circ$ and $-180^\circ$ never produce false resonances, and linearly interpolates the exact $0^\circ$ resonance (`f0_GHz`) and $\pm 90^\circ$ operating bandwidth (`BW_GHz`).
+- **Multi-Substrate Parametric Dataset:** Generates 400 clean samples across four standard microwave substrates (`eps_r` $\in \{2.2, 3.55, 4.4, 6.15\}$), saved to `backend/data/amc_default_dataset.csv`.
+- **External HFSS / CST / openEMS CSV Schema:** Accepts parametric sweeps containing `L_mm`, `G_mm`, `h_mm`, `f0_GHz`, `BW_GHz` (and optional `eps_r`, defaulting to `4.4`), enforcing numeric coercion, positivity checks, and a minimum of 30 valid rows.
+
+---
+
 ## Planned Architecture & Features
 
-- **Phase 2 — Electromagnetic Physics Engine:** Analytical Transmission-Line / Parallel-LC Surface Impedance solver (1–10 GHz), ±180° phase-wrap filter, and HFSS/CST/openEMS CSV validator. *(Pending)*
+- **Phase 2 — Electromagnetic Physics Engine:** Analytical Transmission-Line / Parallel-LC Surface Impedance solver (1–10 GHz), ±180° phase-wrap filter, and HFSS/CST/openEMS CSV validator. *(Completed)*
 - **Phase 3 — ML Training & Benchmarking:** Five forward regressors + inverse multi-output MLP with bounded physics refinement. *(Pending)*
 - **Phase 4 — FastAPI REST API:** Health, metrics, forward/inverse inference, dataset generation, and CSV upload/retraining endpoints. *(Pending)*
 - **Phase 5 — Scientific Engineering Dashboard:** Four-workspace dark-themed React UI (Inverse Designer, ML Benchmark, Dataset & CSV Lab, Physics & Speedup). *(Pending)*
