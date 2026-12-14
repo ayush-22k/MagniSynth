@@ -6,7 +6,7 @@
 | :--- | :--- | :--- | :--- |
 | **Phase 1** | Project Scaffolding, Environments & Documentation | `[x] Completed` | Repo structure, `backend/venv`, `frontend/` Vite+React+Tailwind, `README.md`, `PROJECT_PROGRESS.md` |
 | **Phase 2** | Electromagnetic Physics Engine & Parametric Dataset Pipeline | `[x] Completed` | Analytical AMC solver, ±180° phase-wrap filter, multi-substrate dataset, CSV validator |
-| **Phase 3** | ML Model Training, Benchmarking & Inverse Synthesis | `[ ] Pending` | 5 forward regressors, inverse MLP + physics refinement, saved models & metrics |
+| **Phase 3** | ML Model Training, Benchmarking & Inverse Synthesis | `[x] Completed` | 5 forward regressors, inverse MLP + physics refinement, saved models & metrics |
 | **Phase 4** | FastAPI Backend, Validation & Automated Testing | `[ ] Pending` | Pydantic schemas, REST endpoints, CORS, `pytest` suite |
 | **Phase 5** | React + Tailwind CSS Scientific Engineering Dashboard | `[ ] Pending` | 4-tab dark-themed dashboard, Recharts plots, 2D SVG unit-cell visualizer |
 | **Phase 6** | End-to-End Integration, Polish & Resume-Ready Finalization | `[ ] Pending` | Full E2E verification, production build, final documentation |
@@ -93,3 +93,48 @@ Ready for **Phase 2: Electromagnetic Physics Engine & Parametric Dataset Pipelin
 
 ### Next-Phase Handoff
 Ready for **Phase 3: ML Model Training, Benchmarking & Inverse Synthesis**.
+
+---
+
+## Phase 3 Execution Log
+
+- **Date:** 2026-12-11
+- **Summary:** Implemented the 5-model forward benchmarking, bandwidth modeling, and inverse geometry synthesis pipeline (`backend/app/ml/trainer.py`) along with the hot-reloadable live inference and EM verification engine (`backend/app/ml/predictor.py`). Trained and serialized all models on the 400-sample multi-substrate dataset.
+
+### Files Created
+- `backend/app/ml/trainer.py`
+- `backend/app/ml/predictor.py`
+- `backend/saved_models/forward_models.joblib`
+- `backend/saved_models/bw_model.joblib`
+- `backend/saved_models/inverse_model.joblib`
+- `backend/saved_models/metrics.json`
+
+### Forward Surrogate Benchmark Results (`python -m app.ml.trainer`)
+Best Forward Model: **`SVR (RBF)`** (80/20 split, 5-fold shuffled CV on `backend/data/amc_default_dataset.csv`, 400 rows):
+
+| Model | Test R² | 5-Fold CV R² | MAE (MHz) | RMSE (MHz) | Train Time (ms) | Batch Pred (ms) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **SVR (RBF)** | `0.99938` | `0.99926` | `17.94` | `32.67` | `162.54` | `1.813` |
+| **MLP (64-64)** | `0.99450` | `0.99125` | `77.57` | `97.50` | `571.86` | `0.400` |
+| **KNN (k=5)** | `0.94979` | `0.93507` | `199.67` | `294.48` | `9.93` | `3.816` |
+| **Gradient Boosting** | `0.93307` | `0.95223` | `206.30` | `340.00` | `170.65` | `0.640` |
+| **XGBoost** | `0.92518` | `0.93957` | `241.75` | `359.47` | `247.06` | `3.141` |
+
+### Inverse Design Verification (`h = 1.6 mm`, `eps_r = 4.4`, `refine = True`)
+
+| Target `f0` | Synthesized `L_mm` | Synthesized `G_mm` | Verified `sim_f0` | Error (MHz) | Error (%) | ML Inference (ms) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **2.45 GHz** | `30.4695` | `0.2287` | `2.4500 GHz` | `0.02` | `0.001%` | `7.647` |
+| **3.50 GHz** | `21.0784` | `0.6584` | `3.5000 GHz` | `0.00` | `0.000%` | `0.424` |
+| **5.40 GHz** | `13.2842` | `1.5299` | `5.4000 GHz` | `0.00` | `0.000%` | `0.359` |
+
+*(Note: Bounded Nelder-Mead refinement allows `L_mm` up to `36.0 mm` so lower-band designs like 2.45 GHz on thin `1.6 mm` FR-4 are physically realizable; initial MLP predictions remain clipped to `[6.0, 26.0] × [0.2, 3.5]`.)*
+
+### Forward Prediction Verification (`L=12.0 mm, G=1.0 mm, h=1.6 mm, eps_r=4.4`)
+- **SVR (RBF) `pred_f0`:** `5.3485 GHz` vs. **Physics `sim_f0`:** `5.3534 GHz` (`err = 4.97 MHz` / `0.093%`)
+- **Bandwidth `pred_bw`:** `0.9607 GHz` vs. **Physics `sim_bw`:** `0.9606 GHz`
+- **Inference time:** `0.980 ms` | **Curve points:** `180`
+- **All 5 forward predictions:** `SVR (RBF): 5.3485`, `MLP (64-64): 5.4274`, `XGBoost: 5.4901`, `Gradient Boosting: 5.5055`, `KNN (k=5): 5.4876` GHz
+
+### Next-Phase Handoff
+Ready for **Phase 4: FastAPI Backend, Validation & Pytest Suite**.
