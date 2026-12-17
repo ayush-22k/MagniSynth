@@ -7,7 +7,7 @@
 | **Phase 1** | Project Scaffolding, Environments & Documentation | `[x] Completed` | Repo structure, `backend/venv`, `frontend/` Vite+React+Tailwind, `README.md`, `PROJECT_PROGRESS.md` |
 | **Phase 2** | Electromagnetic Physics Engine & Parametric Dataset Pipeline | `[x] Completed` | Analytical AMC solver, ±180° phase-wrap filter, multi-substrate dataset, CSV validator |
 | **Phase 3** | ML Model Training, Benchmarking & Inverse Synthesis | `[x] Completed` | 5 forward regressors, inverse MLP + physics refinement, saved models & metrics |
-| **Phase 4** | FastAPI Backend, Validation & Automated Testing | `[ ] Pending` | Pydantic schemas, REST endpoints, CORS, `pytest` suite |
+| **Phase 4** | FastAPI Backend, Validation & Automated Testing | `[x] Completed` | Pydantic schemas, REST endpoints, CORS, `pytest` suite |
 | **Phase 5** | React + Tailwind CSS Scientific Engineering Dashboard | `[ ] Pending` | 4-tab dark-themed dashboard, Recharts plots, 2D SVG unit-cell visualizer |
 | **Phase 6** | End-to-End Integration, Polish & Resume-Ready Finalization | `[ ] Pending` | Full E2E verification, production build, final documentation |
 
@@ -138,3 +138,28 @@ Best Forward Model: **`SVR (RBF)`** (80/20 split, 5-fold shuffled CV on `backend
 
 ### Next-Phase Handoff
 Ready for **Phase 4: FastAPI Backend, Validation & Pytest Suite**.
+
+---
+
+## Phase 4 Execution Log
+
+- **Date:** 2026-12-14
+- **Summary:** Implemented strict Pydantic v2 request/response schemas (`backend/app/schemas.py`), all 8 FastAPI REST endpoints with hot-reloading and CSV validation (`backend/app/api/routes.py`), startup `lifespan` initialization and CORS configuration (`backend/app/main.py`), and an automated `pytest` integration test suite (`backend/tests/test_api.py`).
+
+### Files Created / Updated
+- `backend/app/schemas.py`
+- `backend/app/api/routes.py`
+- `backend/app/main.py` *(updated with `lifespan`, CORS origins, and router registration)*
+- `backend/tests/test_api.py`
+
+### Verification Results
+1. **Automated Pytest Suite (`.\venv\Scripts\python.exe -m pytest -v`):**
+   - Result: **`9 passed, 1 warning in 56.03s`** (100% pass rate; single upstream `StarletteDeprecationWarning` regarding `httpx` in `starlette.testclient`).
+   - Tests passed: `test_health_check`, `test_models_metrics`, `test_inverse_design_target_bands[2.45]`, `test_inverse_design_target_bands[3.5]`, `test_inverse_design_target_bands[5.4]`, `test_inverse_validation_bounds`, `test_forward_prediction_and_invalid_model`, `test_dataset_preview_and_export`, `test_dataset_upload_invalid_and_valid`.
+   - Verified `backend/saved_models/metrics.json` cleanly restored to `400` default rows (`SVR (RBF)`, `test_r2 = 0.99938`).
+2. **OpenAPI Route Verification:**
+   - Verified all 8 `/api` endpoints in `app.openapi()["paths"]`:
+     `['/api/health', '/api/models/metrics', '/api/predict/inverse', '/api/predict/forward', '/api/dataset/preview', '/api/dataset/export', '/api/dataset/generate', '/api/dataset/upload']`
+
+### Next-Phase Handoff
+Ready for **Phase 5: React + Tailwind CSS Scientific Engineering Dashboard**.

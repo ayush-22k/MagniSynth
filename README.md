@@ -58,11 +58,28 @@ Implemented in [`backend/app/ml/trainer.py`](backend/app/ml/trainer.py) and [`ba
 
 ---
 
+## REST API Endpoint Reference
+
+Implemented in [`backend/app/schemas.py`](backend/app/schemas.py), [`backend/app/api/routes.py`](backend/app/api/routes.py), and [`backend/app/main.py`](backend/app/main.py) (prefix: `/api`):
+
+| Method | Endpoint | Payload / Params | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | — | Returns service status, phase, model-loaded flag, active dataset row count, and best model name. |
+| `GET` | `/api/models/metrics` | — | Returns `metrics.json` (benchmarks, parity data, substrates) enriched with `speedup_comparison`. |
+| `POST` | `/api/predict/inverse` | `{target_f0_ghz, h_mm, eps_r, refine}` | Synthesizes unit-cell dimensions (`L_mm`, `G_mm`, `p_mm`), verifies resonance via physics solver, and returns error metrics + 180-pt phase curve. |
+| `POST` | `/api/predict/forward` | `{L_mm, G_mm, h_mm, eps_r, model_name}` | Predicts resonance (`f0_GHz`) and bandwidth (`BW_GHz`), compares all 5 models, and returns physics verification + 180-pt phase curve. |
+| `GET` | `/api/dataset/preview` | — | Returns summary statistics (`total_rows`, `f0`/`BW` bounds, substrates) and the first 50 rows of the active dataset. |
+| `GET` | `/api/dataset/export` | — | Streams the active CSV dataset as `magnisynth_amc_dataset.csv` (`text/csv`). |
+| `POST` | `/api/dataset/generate` | `{n_samples, eps_r}` | Generates a new parametric dataset, retrains all ML models, hot-reloads the predictor, and returns updated benchmarks. |
+| `POST` | `/api/dataset/upload` | `multipart/form-data` (`file` `.csv`) | Validates an external HFSS/CST/openEMS CSV sweep, retrains all ML models, hot-reloads the predictor, and returns updated benchmarks. |
+
+---
+
 ## Planned Architecture & Features
 
 - **Phase 2 — Electromagnetic Physics Engine:** Analytical Transmission-Line / Parallel-LC Surface Impedance solver (1–10 GHz), ±180° phase-wrap filter, and HFSS/CST/openEMS CSV validator. *(Completed)*
 - **Phase 3 — ML Training & Benchmarking:** Five forward regressors + inverse multi-output MLP with bounded physics refinement. *(Completed)*
-- **Phase 4 — FastAPI REST API:** Health, metrics, forward/inverse inference, dataset generation, and CSV upload/retraining endpoints. *(Pending)*
+- **Phase 4 — FastAPI REST API:** Health, metrics, forward/inverse inference, dataset generation, and CSV upload/retraining endpoints. *(Completed)*
 - **Phase 5 — Scientific Engineering Dashboard:** Four-workspace dark-themed React UI (Inverse Designer, ML Benchmark, Dataset & CSV Lab, Physics & Speedup). *(Pending)*
 
 ---
