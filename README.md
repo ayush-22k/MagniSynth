@@ -75,12 +75,28 @@ Implemented in [`backend/app/schemas.py`](backend/app/schemas.py), [`backend/app
 
 ---
 
+## Frontend Dashboard Features
+
+Implemented in [`frontend/src/`](frontend/src/App.jsx) with React, Vite, Tailwind CSS, Recharts, and Lucide React:
+
+1. **Inverse Designer (`InverseDesigner.jsx`, `ReflectionPhaseChart.jsx`, `UnitCellSVG.jsx`):**
+   - Interactive sliders/inputs for target $0^\circ$ resonance (`1.80–7.50 GHz`), substrate thickness (`1.2–3.6 mm`), substrate material presets (`FR-4`, `Rogers RO4003C`, `RT/duroid 5880`, `Rogers RO3006`, or custom $\varepsilon_r$), quick-preset buttons (`2.45 GHz`, `3.50 GHz`, `5.40 GHz`), and physics refinement toggle.
+   - 5 live KPI cards, a Recharts reflection-phase curve (`-180°` to `+180°`) with shaded $\pm 90^\circ$ AMC band, and a proportional 2D copper-patch unit-cell SVG visualizer.
+2. **ML Benchmark (`ModelBenchmark.jsx`):**
+   - 5-model comparison table (`Test R²`, `5-Fold CV R²`, `MAE`, `RMSE`, `Train`, `Batch Pred`), horizontal MAE bar chart, interactive parity scatter plot (`y = x`), and a Forward Prediction Playground.
+3. **Dataset & CSV Lab (`DatasetManager.jsx`):**
+   - Drag-and-drop external HFSS / CST / openEMS `.csv` uploader with automatic validation & live model retraining, parametric dataset generator, searchable 50-row preview table, and CSV export.
+4. **Physics & Speedup (`PhysicsOverview.jsx`):**
+   - Side-by-side computational speedup comparison (`~180 min` full-wave sweep vs. `< 2 ms` ML surrogate) and cards explaining PEC vs. AMC reflection, the equivalent parallel-LC model, and $\pm 180^\circ$ phase-wrap filtering.
+
+---
+
 ## Planned Architecture & Features
 
 - **Phase 2 — Electromagnetic Physics Engine:** Analytical Transmission-Line / Parallel-LC Surface Impedance solver (1–10 GHz), ±180° phase-wrap filter, and HFSS/CST/openEMS CSV validator. *(Completed)*
 - **Phase 3 — ML Training & Benchmarking:** Five forward regressors + inverse multi-output MLP with bounded physics refinement. *(Completed)*
 - **Phase 4 — FastAPI REST API:** Health, metrics, forward/inverse inference, dataset generation, and CSV upload/retraining endpoints. *(Completed)*
-- **Phase 5 — Scientific Engineering Dashboard:** Four-workspace dark-themed React UI (Inverse Designer, ML Benchmark, Dataset & CSV Lab, Physics & Speedup). *(Pending)*
+- **Phase 5 — Scientific Engineering Dashboard:** Four-workspace dark-themed React UI (Inverse Designer, ML Benchmark, Dataset & CSV Lab, Physics & Speedup). *(Completed)*
 
 ---
 
