@@ -16,8 +16,8 @@
       "cv5_r2": 0.99926,
       "mae_mhz": 17.94,
       "rmse_mhz": 32.67,
-      "train_time_ms": 617.26,
-      "batch_predict_ms": 4.941
+      "train_time_ms": 222.11,
+      "batch_predict_ms": 1.948
     },
     {
       "model": "MLP (64-64)",
@@ -25,8 +25,8 @@
       "cv5_r2": 0.99125,
       "mae_mhz": 77.57,
       "rmse_mhz": 97.5,
-      "train_time_ms": 2940.19,
-      "batch_predict_ms": 2.494
+      "train_time_ms": 801.25,
+      "batch_predict_ms": 0.517
     },
     {
       "model": "KNN (k=5)",
@@ -34,8 +34,8 @@
       "cv5_r2": 0.93507,
       "mae_mhz": 199.67,
       "rmse_mhz": 294.48,
-      "train_time_ms": 15.46,
-      "batch_predict_ms": 10.209
+      "train_time_ms": 2.31,
+      "batch_predict_ms": 1.712
     },
     {
       "model": "Gradient Boosting",
@@ -43,8 +43,8 @@
       "cv5_r2": 0.95223,
       "mae_mhz": 206.3,
       "rmse_mhz": 340.0,
-      "train_time_ms": 608.9,
-      "batch_predict_ms": 3.318
+      "train_time_ms": 239.88,
+      "batch_predict_ms": 1.235
     },
     {
       "model": "XGBoost",
@@ -52,8 +52,8 @@
       "cv5_r2": 0.93957,
       "mae_mhz": 241.75,
       "rmse_mhz": 359.47,
-      "train_time_ms": 1255.17,
-      "batch_predict_ms": 4.107
+      "train_time_ms": 242.1,
+      "batch_predict_ms": 2.787
     }
   ],
   "parity_data": {

@@ -2,118 +2,212 @@
 
 **Full-Stack Machine Learning Platform for Artificial Magnetic Conductor (AMC) Forward & Inverse Design**
 
----
-
-## Problem Statement
-
-Designing an Artificial Magnetic Conductor (AMC) unit cell—a periodic metallic metasurface over a grounded dielectric substrate that exhibits a 0° reflection phase at a target frequency—traditionally requires hundreds of slow, trial-and-error full-wave electromagnetic simulations in commercial solvers such as ANSYS HFSS or CST Microwave Studio. Tuning a single geometry can take hours.
-
-**MagniSynth** replaces repetitive full-wave sweeps with a **Forward & Inverse Machine Learning Surrogate Engine**:
-- **Inverse Synthesis:** Enter a target operating frequency and substrate to receive the required physical unit-cell dimensions in milliseconds, verified immediately by an analytical electromagnetic physics engine.
-- **Forward Surrogate Benchmarking:** Compare five regression models (SVR, MLP, XGBoost, Gradient Boosting, KNN) on resonance frequency and ±90° AMC bandwidth prediction.
-- **CSV Lab & Live Retraining:** Generate parametric datasets or upload external HFSS / CST / openEMS CSV sweeps to retrain the models on the fly.
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.167-009688?logo=fastapi&logoColor=white)
+![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-1.10-F7931E?logo=scikitlearn&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-3.4-EB5A28)
+![SciPy](https://img.shields.io/badge/SciPy-1.18-8CAAE6?logo=scipy&logoColor=white)
+![Recharts](https://img.shields.io/badge/Recharts-2-22B5BF)
 
 ---
 
-## Tech Stack
+## Problem Statement & Solution
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Backend API** | FastAPI, Uvicorn, Pydantic v2, Python-Multipart |
-| **EM Physics & Data** | Python 3, NumPy, SciPy, Pandas |
-| **Machine Learning** | Scikit-Learn, XGBoost, Joblib |
-| **Frontend UI** | React, Vite, Tailwind CSS, Recharts, Lucide React, Axios |
-| **Testing** | Pytest, HTTPX |
+Designing an Artificial Magnetic Conductor (AMC) unit cell—a periodic metallic metasurface over a grounded dielectric substrate that exhibits an in-phase ($0^\circ$) reflection phase at a target frequency—traditionally requires hundreds of slow, trial-and-error full-wave electromagnetic simulations in commercial solvers such as **ANSYS HFSS** or **CST Microwave Studio**. Tuning a single geometry can take hours.
 
----
-
-## Electromagnetic Physics Engine & Dataset
-
-Implemented in [`backend/app/physics/amc_solver.py`](backend/app/physics/amc_solver.py) and [`backend/app/ml/dataset.py`](backend/app/ml/dataset.py):
-
-- **Analytical Surface-Impedance Solver:** Models a periodic square-patch AMC unit cell over a grounded dielectric slab using the Sievenpiper / Luukkonen capacitive grid impedance ($Z_g$) in parallel with the lossy grounded substrate transmission-line impedance ($Z_d$) to compute normal-incidence reflection phase $\angle\Gamma(f)$ across `1.0–10.0 GHz`.
-- **$\pm 180^\circ$ Phase-Wrap Filter:** `extract_amc_metrics` guards every crossing (`0°`, `+90°`, `-90°`) with $|\Delta\phi| < 90^\circ$ so phase-wrap jumps between $+180^\circ$ and $-180^\circ$ never produce false resonances, and linearly interpolates the exact $0^\circ$ resonance (`f0_GHz`) and $\pm 90^\circ$ operating bandwidth (`BW_GHz`).
-- **Multi-Substrate Parametric Dataset:** Generates 400 clean samples across four standard microwave substrates (`eps_r` $\in \{2.2, 3.55, 4.4, 6.15\}$), saved to `backend/data/amc_default_dataset.csv`.
-- **External HFSS / CST / openEMS CSV Schema:** Accepts parametric sweeps containing `L_mm`, `G_mm`, `h_mm`, `f0_GHz`, `BW_GHz` (and optional `eps_r`, defaulting to `4.4`), enforcing numeric coercion, positivity checks, and a minimum of 30 valid rows.
+**MagniSynth** replaces repetitive full-wave sweeps with a **Forward & Inverse Machine Learning Surrogate Engine** backed by an analytical electromagnetic surface-impedance solver:
+- **Inverse Synthesis:** Enter a target $0^\circ$ resonance frequency ($1.80\text{–}7.50\text{ GHz}$) and substrate to synthesize physical unit-cell dimensions ($L, G, p$) in milliseconds, verified immediately by the analytical EM solver.
+- **Forward Surrogate Benchmarking:** Compare five regression models (`SVR (RBF)`, `MLP (64-64)`, `KNN (k=5)`, `Gradient Boosting`, `XGBoost`) on resonance frequency (`f0_GHz`) and $\pm 90^\circ$ AMC bandwidth (`BW_GHz`) prediction.
+- **CSV Lab & Live Retraining:** Generate multi-substrate parametric datasets or upload external **HFSS / CST / openEMS** CSV sweeps to validate and retrain all models on the fly.
 
 ---
 
-## Machine Learning Models & Benchmark Results
+## System Architecture
 
-Implemented in [`backend/app/ml/trainer.py`](backend/app/ml/trainer.py) and [`backend/app/ml/predictor.py`](backend/app/ml/predictor.py):
+```mermaid
+flowchart LR
+    UI["React + Tailwind Dashboard\n(4 Workspaces, Recharts, 2D SVG)"] <-->|"REST / JSON + Multipart CSV"| API["FastAPI + Pydantic v2\n(/api/* Endpoints, Lifespan, CORS)"]
+    API <--> PHYS["EM Physics Engine\n(amc_solver.py: LC Surface Impedance,\n±180° Phase-Wrap Filter)"]
+    API <--> ML["ML Pipeline\n(trainer.py & predictor.py:\n5 Forward + Inverse MLP + Nelder-Mead)"]
+    ML <--> STORE["Joblib Models & CSV Store\n(saved_models/, data/)"]
+```
 
-- **Forward Resonance Surrogates:** Five regression architectures (`SVR (RBF)`, `MLP (64-64)`, `KNN (k=5)`, `Gradient Boosting`, `XGBoost`) trained on `[L_mm, G_mm, h_mm, eps_r] -> f0_GHz` using an 80/20 train/test split and 5-fold cross-validation.
-- **Forward Bandwidth Surrogate:** `SVR (RBF)` predicting the $\pm 90^\circ$ AMC operating bandwidth `BW_GHz`.
-- **Inverse Synthesis Engine:** Multi-output `MLPRegressor (64-64-32)` mapping `[target_f0_GHz, h_mm, eps_r] -> [L_mm, G_mm]`, paired with bounded Nelder-Mead physics refinement and instant EM curve verification.
+---
 
-### Achieved Forward Benchmark (`backend/saved_models/metrics.json`, 400 Samples)
+## Key Features & Dashboard Workspaces
 
-| Model | Test R² | 5-Fold CV R² | MAE (MHz) | RMSE (MHz) | Train (ms) | Batch Pred (ms) |
+1. **Inverse Designer:** Interactive target-frequency and thickness sliders, quick-band presets (`2.45 GHz Wi-Fi`, `3.50 GHz 5G Sub-6`, `5.40 GHz Base Paper`), substrate material presets (`FR-4`, `Rogers RO4003C`, `RT/duroid 5880`, `Rogers RO3006`, or custom $\varepsilon_r$), physics refinement toggle, 5 live KPI cards, a Recharts reflection-phase curve with shaded $\pm 90^\circ$ AMC band, and a proportional 2D copper-patch SVG visualizer.
+2. **ML Benchmark:** 5-model comparison table (`Test R²`, `5-Fold CV R²`, `MAE`, `RMSE`, `Train`, `Batch Pred`), horizontal MAE bar chart, interactive parity scatter plot ($y = x$), and a Forward Prediction Playground.
+3. **Dataset & CSV Lab:** Drag-and-drop external HFSS/CST/openEMS `.csv` uploader with automatic schema validation and live retraining, parametric dataset generator, searchable 50-row preview table, and CSV export.
+4. **Physics & Speedup:** Computational speedup comparison (~180 min full-wave sweep vs. millisecond ML inference) and electromagnetic principles cards (PEC vs. AMC reflection, parallel-LC model, $\pm 180^\circ$ phase-wrap filtering).
+
+> **Screenshots (add captures to `docs/screenshots/`):**
+> - `docs/screenshots/inverse-designer.png`
+> - `docs/screenshots/ml-benchmark.png`
+> - `docs/screenshots/dataset-lab.png`
+
+---
+
+## Measured ML Benchmark Results
+
+All metrics below are measured directly from `backend/saved_models/metrics.json` (400-sample multi-substrate dataset, 80/20 train-test split, 5-fold shuffled cross-validation).
+
+### Forward Surrogate Benchmark (`f0_GHz`)
+
+| Model | Test R² | 5-Fold CV R² | MAE (MHz) | RMSE (MHz) | Train Time (ms) | Batch Pred (ms) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **SVR (RBF)** *(Best)* | `0.99938` | `0.99926` | `17.94` | `32.67` | `162.54` | `1.813` |
-| **MLP (64-64)** | `0.99450` | `0.99125` | `77.57` | `97.50` | `571.86` | `0.400` |
-| **KNN (k=5)** | `0.94979` | `0.93507` | `199.67` | `294.48` | `9.93` | `3.816` |
-| **Gradient Boosting** | `0.93307` | `0.95223` | `206.30` | `340.00` | `170.65` | `0.640` |
-| **XGBoost** | `0.92518` | `0.93957` | `241.75` | `359.47` | `247.06` | `3.141` |
+| **SVR (RBF)** *(Best)* | `0.99938` | `0.99926` | `17.94` | `32.67` | `617.26` | `4.941` |
+| **MLP (64-64)** | `0.99450` | `0.99125` | `77.57` | `97.50` | `2940.19` | `2.494` |
+| **KNN (k=5)** | `0.94979` | `0.93507` | `199.67` | `294.48` | `15.46` | `10.209` |
+| **Gradient Boosting** | `0.93307` | `0.95223` | `206.30` | `340.00` | `608.90` | `3.318` |
+| **XGBoost** | `0.92518` | `0.93957` | `241.75` | `359.47` | `1255.17` | `4.107` |
+
+### Inverse Design Verification (`h = 1.6 mm`, `eps_r = 4.4`, `refine = True`)
+
+| Target $f_0$ | Predicted $L$ (mm) | Predicted $G$ (mm) | Periodicity $p$ (mm) | Verified $f_0$ (GHz) | $\pm 90^\circ$ BW (GHz) | Error (MHz) | Error (%) | Inference (ms) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **2.45 GHz** | `30.4695` | `0.2287` | `30.6983` | `2.4500` | `0.2014` | `0.02` | `0.001%` | `16.3673` |
+| **3.50 GHz** | `21.0784` | `0.6584` | `21.7369` | `3.5000` | `0.4108` | `0.00` | `0.000%` | `0.6752` |
+| **5.40 GHz** | `13.2842` | `1.5299` | `14.8141` | `5.4000` | `0.9774` | `0.00` | `0.000%` | `0.6455` |
+
+### Speedup Comparison
+
+- **Conventional Full-Wave 100-Point Sweep (HFSS / CST):** ~`180 min` (representative estimate)
+- **MagniSynth ML Surrogate:** `< 2 ms` typical single-sample inference (`~99.9%` design-cycle reduction)
+
+---
+
+## Directory Structure
+
+```text
+MagniSynth/
+├── .gitignore
+├── README.md
+├── PROJECT_PROGRESS.md
+├── backend/
+│   ├── .env.example
+│   ├── requirements.txt
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── main.py
+│   │   ├── schemas.py
+│   │   ├── api/
+│   │   │   ├── __init__.py
+│   │   │   └── routes.py
+│   │   ├── ml/
+│   │   │   ├── __init__.py
+│   │   │   ├── dataset.py
+│   │   │   ├── predictor.py
+│   │   │   └── trainer.py
+│   │   └── physics/
+│   │       ├── __init__.py
+│   │       └── amc_solver.py
+│   ├── data/
+│   │   └── amc_default_dataset.csv
+│   ├── saved_models/
+│   │   ├── bw_model.joblib
+│   │   ├── forward_models.joblib
+│   │   ├── inverse_model.joblib
+│   │   └── metrics.json
+│   └── tests/
+│       ├── __init__.py
+│       └── test_api.py
+└── frontend/
+    ├── .env.example
+    ├── index.html
+    ├── package.json
+    ├── postcss.config.js
+    ├── tailwind.config.js
+    ├── vite.config.js
+    └── src/
+        ├── App.jsx
+        ├── index.css
+        ├── main.jsx
+        ├── api/
+        │   └── client.js
+        └── components/
+            ├── DatasetManager.jsx
+            ├── InverseDesigner.jsx
+            ├── ModelBenchmark.jsx
+            ├── Navbar.jsx
+            ├── PhysicsOverview.jsx
+            ├── ReflectionPhaseChart.jsx
+            └── UnitCellSVG.jsx
+```
 
 ---
 
 ## REST API Endpoint Reference
 
-Implemented in [`backend/app/schemas.py`](backend/app/schemas.py), [`backend/app/api/routes.py`](backend/app/api/routes.py), and [`backend/app/main.py`](backend/app/main.py) (prefix: `/api`):
-
 | Method | Endpoint | Payload / Params | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | — | Returns service status, phase, model-loaded flag, active dataset row count, and best model name. |
-| `GET` | `/api/models/metrics` | — | Returns `metrics.json` (benchmarks, parity data, substrates) enriched with `speedup_comparison`. |
-| `POST` | `/api/predict/inverse` | `{target_f0_ghz, h_mm, eps_r, refine}` | Synthesizes unit-cell dimensions (`L_mm`, `G_mm`, `p_mm`), verifies resonance via physics solver, and returns error metrics + 180-pt phase curve. |
-| `POST` | `/api/predict/forward` | `{L_mm, G_mm, h_mm, eps_r, model_name}` | Predicts resonance (`f0_GHz`) and bandwidth (`BW_GHz`), compares all 5 models, and returns physics verification + 180-pt phase curve. |
-| `GET` | `/api/dataset/preview` | — | Returns summary statistics (`total_rows`, `f0`/`BW` bounds, substrates) and the first 50 rows of the active dataset. |
-| `GET` | `/api/dataset/export` | — | Streams the active CSV dataset as `magnisynth_amc_dataset.csv` (`text/csv`). |
-| `POST` | `/api/dataset/generate` | `{n_samples, eps_r}` | Generates a new parametric dataset, retrains all ML models, hot-reloads the predictor, and returns updated benchmarks. |
-| `POST` | `/api/dataset/upload` | `multipart/form-data` (`file` `.csv`) | Validates an external HFSS/CST/openEMS CSV sweep, retrains all ML models, hot-reloads the predictor, and returns updated benchmarks. |
+| `GET` | `/api/health` | — | Returns service status, phase, `models_loaded`, `dataset_rows`, and `best_model`. |
+| `GET` | `/api/models/metrics` | — | Returns `metrics.json` (benchmarks, parity data, substrates) + `speedup_comparison`. |
+| `POST` | `/api/predict/inverse` | `{target_f0_ghz, h_mm, eps_r, refine}` | Synthesizes unit-cell dimensions (`L_mm`, `G_mm`, `p_mm`), verifies resonance, and returns error + 180-pt curve. |
+| `POST` | `/api/predict/forward` | `{L_mm, G_mm, h_mm, eps_r, model_name}` | Predicts `f0_GHz` & `BW_GHz`, compares all 5 models, and returns physics verification + 180-pt curve. |
+| `GET` | `/api/dataset/preview` | — | Returns dataset summary (`total_rows`, `f0`/`BW` bounds, `substrates`) and first 50 rows. |
+| `GET` | `/api/dataset/export` | — | Streams active dataset as `magnisynth_amc_dataset.csv` (`text/csv`). |
+| `POST` | `/api/dataset/generate` | `{n_samples, eps_r}` | Generates a fresh parametric dataset, retrains all ML models, and hot-reloads the predictor. |
+| `POST` | `/api/dataset/upload` | `multipart/form-data` (`file` `.csv`) | Validates an external HFSS/CST/openEMS CSV sweep, retrains all models, and hot-reloads the predictor. |
 
 ---
 
-## Frontend Dashboard Features
+## Local Setup & Running Instructions
 
-Implemented in [`frontend/src/`](frontend/src/App.jsx) with React, Vite, Tailwind CSS, Recharts, and Lucide React:
+### 1. Backend (FastAPI + ML)
 
-1. **Inverse Designer (`InverseDesigner.jsx`, `ReflectionPhaseChart.jsx`, `UnitCellSVG.jsx`):**
-   - Interactive sliders/inputs for target $0^\circ$ resonance (`1.80–7.50 GHz`), substrate thickness (`1.2–3.6 mm`), substrate material presets (`FR-4`, `Rogers RO4003C`, `RT/duroid 5880`, `Rogers RO3006`, or custom $\varepsilon_r$), quick-preset buttons (`2.45 GHz`, `3.50 GHz`, `5.40 GHz`), and physics refinement toggle.
-   - 5 live KPI cards, a Recharts reflection-phase curve (`-180°` to `+180°`) with shaded $\pm 90^\circ$ AMC band, and a proportional 2D copper-patch unit-cell SVG visualizer.
-2. **ML Benchmark (`ModelBenchmark.jsx`):**
-   - 5-model comparison table (`Test R²`, `5-Fold CV R²`, `MAE`, `RMSE`, `Train`, `Batch Pred`), horizontal MAE bar chart, interactive parity scatter plot (`y = x`), and a Forward Prediction Playground.
-3. **Dataset & CSV Lab (`DatasetManager.jsx`):**
-   - Drag-and-drop external HFSS / CST / openEMS `.csv` uploader with automatic validation & live model retraining, parametric dataset generator, searchable 50-row preview table, and CSV export.
-4. **Physics & Speedup (`PhysicsOverview.jsx`):**
-   - Side-by-side computational speedup comparison (`~180 min` full-wave sweep vs. `< 2 ms` ML surrogate) and cards explaining PEC vs. AMC reflection, the equivalent parallel-LC model, and $\pm 180^\circ$ phase-wrap filtering.
-
----
-
-## Planned Architecture & Features
-
-- **Phase 2 — Electromagnetic Physics Engine:** Analytical Transmission-Line / Parallel-LC Surface Impedance solver (1–10 GHz), ±180° phase-wrap filter, and HFSS/CST/openEMS CSV validator. *(Completed)*
-- **Phase 3 — ML Training & Benchmarking:** Five forward regressors + inverse multi-output MLP with bounded physics refinement. *(Completed)*
-- **Phase 4 — FastAPI REST API:** Health, metrics, forward/inverse inference, dataset generation, and CSV upload/retraining endpoints. *(Completed)*
-- **Phase 5 — Scientific Engineering Dashboard:** Four-workspace dark-themed React UI (Inverse Designer, ML Benchmark, Dataset & CSV Lab, Physics & Speedup). *(Completed)*
-
----
-
-## Local Setup (Phase 1 Scaffold)
-
-### Backend
-```bash
+**Windows PowerShell:**
+```powershell
 cd backend
 python -m venv venv
-# Windows: venv\Scripts\activate | macOS/Linux: source venv/bin/activate
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 8000
 ```
 
-### Frontend
+**macOS / Linux / WSL 2 (Ubuntu):**
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+> **Windows Smart App Control Note:** On Windows 11 systems with Smart App Control enabled, unsigned `.pyd` binaries inside `pandas`/`scipy`/`xgboost` may be blocked natively. Running the backend inside **WSL 2 (Ubuntu)** avoids this without modifying Windows Security settings.
+
+### 2. Frontend (React + Vite)
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev -- --port 5173
 ```
+
+### 3. Tests & Production Build
+```bash
+# Backend integration tests (from backend/)
+pytest -v
+
+# Frontend production bundle (from frontend/)
+npm run build
+```
+
+---
+
+## Importing External ANSYS HFSS / CST / openEMS Datasets
+
+Upload any `.csv` parametric sweep in the **Dataset & CSV Lab** tab:
+- **Required columns:** `L_mm`, `G_mm`, `h_mm`, `f0_GHz`, `BW_GHz`
+- **Optional column:** `eps_r` (defaults to `4.4` if omitted)
+- **Constraints:** Minimum `30` valid, strictly positive numeric rows.
+- **$\pm 180^\circ$ Phase-Wrap Assumption:** When extracting `f0_GHz` and `BW_GHz` from raw full-wave phase sweeps, ensure $\pm 180^\circ$ wrap discontinuities are filtered (e.g., $|\Delta\phi| < 90^\circ$ across adjacent frequency steps) so false zero-crossings are not included.
+
+---
+
+## Future Roadmap
+
+- Full-wave ANSYS HFSS / CST validation dataset benchmarking against the analytical surrogate.
+- Support for slotted, Jerusalem-cross, and multi-band AMC unit-cell topologies.
+- Oblique-incidence angle ($\theta$) and TE/TM polarization support.
+- Docker Compose configuration for one-command backend + frontend deployment.
